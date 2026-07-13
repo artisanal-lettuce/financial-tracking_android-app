@@ -1,0 +1,522 @@
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/coordinator_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_light"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    tools:context=".MainActivity">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@android:color/transparent"
+        app:elevation="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/header_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="8dp"
+                style="@style/SpendeeCard">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/label_total_balance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.05"
+                        android:text="@string/total_balance"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <TextView
+                        android:id="@+id/total_balance"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:text="0.00 €"
+                        android:textColor="@color/text_main"
+                        android:textSize="28sp"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/label_total_balance" />
+
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:id="@+id/bars_layout"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/total_balance">
+
+                        <TextView
+                            android:id="@+id/expense_total"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="0.00 €"
+                            android:textColor="@color/expense_bar_color"
+                            android:textSize="13sp"
+                            android:maxWidth="120dp"
+                            app:layout_constraintEnd_toEndOf="@id/label_barrier"
+                            app:layout_constraintHorizontal_bias="1.0"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+
+                        <TextView
+                            android:id="@+id/income_total"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="0.00 €"
+                            android:textColor="@color/income_bar_color"
+                            android:textSize="13sp"
+                            android:maxWidth="120dp"
+                            app:layout_constraintEnd_toEndOf="@id/label_barrier"
+                            app:layout_constraintHorizontal_bias="1.0"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toBottomOf="@id/expense_total" />
+
+                        <androidx.constraintlayout.widget.Barrier
+                            android:id="@+id/label_barrier"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:barrierDirection="end"
+                            app:constraint_referenced_ids="expense_total,income_total" />
+
+                        <FrameLayout
+                            android:id="@+id/expense_bar_container"
+                            android:layout_width="0dp"
+                            android:layout_height="6dp"
+                            android:layout_marginStart="12dp"
+                            android:background="@drawable/bar_track"
+                            app:layout_constraintBottom_toBottomOf="@id/expense_total"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toEndOf="@id/label_barrier"
+                            app:layout_constraintTop_toTopOf="@id/expense_total">
+
+                            <View
+                                android:id="@+id/expense_bar"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:background="@color/expense_bar_color" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:id="@+id/income_bar_container"
+                            android:layout_width="0dp"
+                            android:layout_height="6dp"
+                            android:layout_marginStart="12dp"
+                            android:background="@drawable/bar_track"
+                            app:layout_constraintBottom_toBottomOf="@id/income_total"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toEndOf="@id/label_barrier"
+                            app:layout_constraintTop_toTopOf="@id/income_total">
+
+                            <View
+                                android:id="@+id/income_bar"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:background="@color/income_bar_color" />
+                        </FrameLayout>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/spinner_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="8dp">
+
+                <Spinner
+                    android:id="@+id/interval_spinner"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/spinner_bg"
+                    android:spinnerMode="dropdown"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <Spinner
+                    android:id="@+id/wallet_spinner"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/spinner_bg"
+                    android:spinnerMode="dropdown"
+                    app:layout_constraintEnd_toStartOf="@id/btn_today"
+                    app:layout_constraintStart_toEndOf="@id/interval_spinner"
+                    app:layout_constraintTop_toTopOf="@id/interval_spinner"
+                    app:layout_constraintBottom_toBottomOf="@id/interval_spinner" />
+
+                <ImageButton
+                    android:id="@+id/btn_today"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/spinner_bg"
+                    android:src="@android:drawable/ic_menu_today"
+                    android:contentDescription="@string/go_to_today"
+                    app:tint="@color/text_secondary"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/interval_spinner"
+                    app:layout_constraintBottom_toBottomOf="@id/interval_spinner" />
+
+                <EditText
+                    android:id="@+id/search_input"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/spinner_bg"
+                    android:drawableStart="@android:drawable/ic_menu_search"
+                    android:drawablePadding="8dp"
+                    android:hint="@string/search_transactions"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:imeOptions="actionSearch"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textSize="13sp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/interval_spinner" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/future_transactions_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
+                android:visibility="gone"
+                style="@style/SpendeeCard"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="10dp">
+
+                    <ImageView
+                        android:id="@+id/future_icon"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:src="@android:drawable/ic_menu_recent_history"
+                        android:contentDescription="@string/future_transactions" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/future_transactions"
+                            android:textColor="@color/text_main"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/tap_to_view_all"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/future_transactions_amount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-bold"
+                        android:text="0.00 €"
+                        android:textColor="@color/text_main"
+                        android:textSize="15sp" />
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="8dp"
+                        android:src="@android:drawable/ic_media_next"
+                        app:tint="@color/text_secondary"
+                        android:contentDescription="@string/view_all" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/transaction_recycler_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="100dp"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        tools:listitem="@layout/item_transaction" />
+
+    <LinearLayout
+        android:id="@+id/wallets_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_add_wallet_main"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_margin="16dp"
+            android:text="@string/add_new_wallet"
+            android:textAllCaps="false"
+            app:backgroundTint="@color/brand_primary"
+            android:textColor="@color/white"
+            app:cornerRadius="12dp"
+            android:fontFamily="sans-serif-bold"
+            app:elevation="0dp"
+            app:icon="@android:drawable/ic_input_add"
+            app:iconGravity="textStart" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/wallets_recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="100dp" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/fragment_analysis_include"
+        layout="@layout/fragment_analysis"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/settings_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="100dp"
+        android:visibility="gone"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings"
+                android:textSize="22sp"
+                android:fontFamily="sans-serif-black"
+                android:textColor="@color/text_main"
+                android:layout_marginBottom="16dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_manage_categories"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/categories"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/card_background"
+                android:textColor="@color/text_main"
+                app:cornerRadius="14dp"
+                android:fontFamily="sans-serif-medium"
+                android:layout_marginBottom="8dp"
+                app:icon="@android:drawable/ic_menu_agenda"
+                app:iconTint="@color/brand_secondary"
+                android:gravity="start|center_vertical"
+                android:paddingStart="16dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/divider"
+                app:elevation="0dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_manage_savings"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/savings"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/card_background"
+                android:textColor="@color/text_main"
+                app:cornerRadius="14dp"
+                android:fontFamily="sans-serif-medium"
+                android:layout_marginBottom="8dp"
+                app:icon="@android:drawable/ic_menu_save"
+                app:iconTint="@color/brand_secondary"
+                android:gravity="start|center_vertical"
+                android:paddingStart="16dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/divider"
+                app:elevation="0dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_manage_scheduled"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/scheduled_transactions"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/card_background"
+                android:textColor="@color/text_main"
+                app:cornerRadius="14dp"
+                android:fontFamily="sans-serif-medium"
+                android:layout_marginBottom="8dp"
+                app:icon="@android:drawable/ic_menu_recent_history"
+                app:iconTint="@color/brand_secondary"
+                android:gravity="start|center_vertical"
+                android:paddingStart="16dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/divider"
+                app:elevation="0dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_manage_tags"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/tags"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/card_background"
+                android:textColor="@color/text_main"
+                app:cornerRadius="14dp"
+                android:fontFamily="sans-serif-medium"
+                android:layout_marginBottom="20dp"
+                app:icon="@android:drawable/ic_menu_directions"
+                app:iconTint="@color/brand_secondary"
+                android:gravity="start|center_vertical"
+                android:paddingStart="16dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/divider"
+                app:elevation="0dp"/>
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switch_dark_mode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/dark_mode"
+                android:layout_marginBottom="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_export"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/export_tsv"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/card_background"
+                android:textColor="@color/text_main"
+                app:cornerRadius="14dp"
+                android:fontFamily="sans-serif-medium"
+                android:layout_marginBottom="8dp"
+                app:icon="@android:drawable/ic_menu_share"
+                app:iconTint="@color/brand_secondary"
+                android:gravity="start|center_vertical"
+                android:paddingStart="16dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/divider"
+                app:elevation="0dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_import"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/import_tsv"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/card_background"
+                android:textColor="@color/text_main"
+                app:cornerRadius="14dp"
+                android:fontFamily="sans-serif-medium"
+                app:icon="@android:drawable/ic_menu_upload"
+                app:iconTint="@color/brand_secondary"
+                android:gravity="start|center_vertical"
+                android:paddingStart="16dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/divider"
+                app:elevation="0dp"/>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/placeholder_layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/placeholder_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/coming_soon_format"
+            android:textColor="@color/text_secondary"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottom_navigation"
+        style="@style/Widget.App.BottomNavigationView"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_gravity="bottom"
+        app:elevation="0dp"
+        app:menu="@menu/bottom_nav_menu"
+        app:itemTextAppearanceActive="@style/NavTextAppearance"
+        app:itemTextAppearanceInactive="@style/NavTextAppearance" />
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_add"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        app:srcCompat="@android:drawable/ic_input_add"
+        app:backgroundTint="@color/brand_primary"
+        app:tint="@color/white"
+        app:shapeAppearanceOverlay="@style/SquareAppearance"
+        app:elevation="24dp"
+        app:pressedTranslationZ="32dp"
+        android:translationZ="50dp"
+        android:contentDescription="@string/add_transaction" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
