@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#1F222B</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- App Brand Colors -->
+    <color name="brand_primary">#755A7E</color>
+    <color name="brand_secondary">#558084</color>
+    <color name="brand_primary_light">#EAEAF0</color>
+    <color name="brand_secondary_light">#DDE8E9</color>
+    <color name="brand_tertiary">#3B3B56</color>
+
+    <color name="spendee_primary">@color/brand_primary</color>
+    <color name="spendee_primary_light">@color/brand_primary_light</color>
+    <color name="spendee_primary_dark">@color/brand_secondary</color>
+    <color name="spendee_accent">@color/brand_secondary</color>
+
+    <color name="spendee_income">#007300</color>
+    <color name="spendee_expense">#AB331B</color>
+
+    <color name="income_bar_color">#007300</color>
+    <color name="expense_bar_color">#AB331B</color>
+
+    <color name="background_light">#F8F9FA</color>
+    <color name="text_main">#1A1A2E</color>
+    <color name="text_secondary">#5C6B73</color>
+
+    <color name="card_background">#FFFFFF</color>
+    <color name="spinner_background">#F1F3F4</color>
+    <color name="spinner_stroke">#E0E4E7</color>
+    <color name="divider">#EDF0F2</color>
+
+
+    <!-- Category Colors -->
+    <color name="cat_food">#FF7043</color>
+    <color name="cat_shopping">#BA68C8</color>
+    <color name="cat_transport">#4FC3F7</color>
+    <color name="cat_home">#FFF176</color>
+    <color name="cat_entertainment">#FFD54F</color>
+    <color name="cat_other">#90A4AE</color>
+</resources>

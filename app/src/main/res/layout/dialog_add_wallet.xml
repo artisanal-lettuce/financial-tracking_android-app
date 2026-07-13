@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:background="@color/card_background">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="New Wallet"
+            android:textSize="20sp"
+            android:fontFamily="sans-serif-black"
+            android:textColor="@color/text_main"
+            android:layout_marginBottom="20dp" />
+
+        <EditText
+            android:id="@+id/wallet_name_input"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:hint="Wallet Name"
+            android:inputType="textCapWords"
+            android:maxLines="1"
+            android:imeOptions="actionNext"
+            android:textColor="@color/text_main"
+            android:textColorHint="@color/text_secondary"
+            android:background="@drawable/spinner_bg"
+            android:paddingHorizontal="16dp"
+            android:textSize="16sp" />
+
+        <EditText
+            android:id="@+id/wallet_initial_amount"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:hint="Starting Amount"
+            android:inputType="numberDecimal"
+            android:maxLines="1"
+            android:imeOptions="actionNext"
+            android:textColor="@color/text_main"
+            android:textColorHint="@color/text_secondary"
+            android:background="@drawable/spinner_bg"
+            android:paddingHorizontal="16dp"
+            android:textSize="16sp" />
+
+        <EditText
+            android:id="@+id/wallet_goal_input"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:hint="Savings Goal (Optional)"
+            android:inputType="numberDecimal"
+            android:maxLines="1"
+            android:imeOptions="actionDone"
+            android:textColor="@color/text_main"
+            android:textColorHint="@color/text_secondary"
+            android:background="@drawable/spinner_bg"
+            android:paddingHorizontal="16dp"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="Select Icon"
+            android:textSize="14sp"
+            android:textColor="@color/text_secondary" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/icon_recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="60dp"
+            android:nestedScrollingEnabled="false" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="Select Color"
+            android:textSize="14sp"
+            android:textColor="@color/text_secondary" />
+
+        <View
+            android:id="@+id/selected_color_box"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/brand_tertiary"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

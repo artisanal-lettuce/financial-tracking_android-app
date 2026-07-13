@@ -1,0 +1,100 @@
+<resources>
+    <string name="app_name">Moneys</string>
+    <string name="total_balance">Total Balance</string>
+    <string name="income">Income</string>
+    <string name="expenses">Expenses</string>
+    <string name="coming_soon_format">%s Coming Soon</string>
+    <string name="add_transaction">Add Transaction</string>
+    <string name="wallet">Wallet</string>
+    <string name="save_transaction">Save Transaction</string>
+    <string name="today_format">Today, %1$s</string>
+    <string name="yesterday_format">Yesterday, %1$s</string>
+
+    <!-- Settings & Management -->
+    <string name="settings">Settings</string>
+    <string name="categories">Categories</string>
+    <string name="tags">Tags</string>
+    <string name="savings">Savings</string>
+    <string name="scheduled_transactions">Scheduled Transactions</string>
+    <string name="appearance">Appearance</string>
+    <string name="dark_mode">Dark Mode</string>
+    <string name="data_management">Data Management</string>
+    <string name="export_tsv">Export to TSV</string>
+    <string name="import_tsv">Import from TSV</string>
+    <string name="new_category">New Category</string>
+    <string name="new_wallet">New Wallet</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Analysis -->
+    <string name="financial_analysis">Financial Analysis</string>
+    <string name="net_balance">Net Balance</string>
+    <string name="cash_flow_last_12_months">Cash Flow (Last 12 Months)</string>
+    <string name="spending_by_category">Spending by Category</string>
+    <string name="transfers">Transfers</string>
+    <string name="zero_euro">0.00 €</string>
+
+    <!-- Transaction UI -->
+    <string name="type_expense">EXPENSE</string>
+    <string name="type_income">INCOME</string>
+    <string name="type_transfer">TRANSFER</string>
+    <string name="amount">Amount</string>
+    <string name="category">Category</string>
+    <string name="select_category">Select Category</string>
+    <string name="date">Date</string>
+    <string name="today">Today</string>
+    <string name="to_wallet">TO WALLET</string>
+    <string name="note">Note</string>
+    <string name="attachment">Attachment</string>
+    <string name="add_photo">Add Photo</string>
+    <string name="recurrence">Recurrence</string>
+    <string name="forever">Forever</string>
+    <string name="end_date">End Date</string>
+
+    <!-- Dialogs -->
+    <string name="pick_color">Pick Color</string>
+    <string name="select_color">Select Color</string>
+    <string name="select_icon">Select Icon</string>
+    <string name="hue">Hue</string>
+    <string name="saturation">Saturation</string>
+    <string name="brightness">Brightness</string>
+    <string name="select">Select</string>
+    <string name="hex_color">Hex Color</string>
+
+    <!-- Savings Actions -->
+    <string name="new_savings_action">New Savings Action</string>
+    <string name="scheduled_savings">Scheduled Savings</string>
+    <string name="round_up_savings">Round-up Savings</string>
+    <string name="source_wallet">Source Wallet</string>
+    <string name="destination_wallet">Destination Wallet</string>
+    <string name="recurrence_interval">Recurrence Interval</string>
+    <string name="moment_of_transfer">Moment of Transfer</string>
+    <string name="rounding_type">Rounding Type</string>
+
+    <!-- Recurrence -->
+    <string name="custom_recurrence">Custom Recurrence</string>
+    <string name="repeat_every">Repeat every</string>
+    <string name="on_the">On the</string>
+    <string name="apply">Apply</string>
+
+    <!-- Accessibility -->
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="menu">Menu</string>
+    <string name="future_transactions">Future Transactions</string>
+    <string name="view_all">View all</string>
+    <string name="go_to_today">Go to today</string>
+    <string name="next">Next</string>
+    <string name="wallet_icon">Wallet icon</string>
+    <string name="category_icon">Category icon</string>
+    <string name="recurrence_icon">Recurrence icon</string>
+    <string name="photo_icon">Photo icon</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="date_icon">Date icon</string>
+    <string name="goal_reached">Goal reached</string>
+    <string name="search_transactions">Search transactions…</string>
+    <string name="tap_to_view_all">Tap to view all</string>
+    <string name="add_new_wallet">Add New Wallet</string>
+</resources>
