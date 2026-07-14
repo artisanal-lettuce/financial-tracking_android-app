@@ -81,7 +81,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         }
 
         String amountText = String.format(Locale.getDefault(), "%s%,.2f €",
-                amountPrefix, 
+                amountPrefix,
                 transaction.getAmount());
         holder.amountTextView.setText(amountText);
         holder.amountTextView.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), colorRes));
@@ -128,12 +128,12 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
                     tv.setTextSize(10);
                     tv.setTextColor(0xFF808080);
                     tv.setPadding(0, 4, 12, 4);
-                    
+
                     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     params.setMargins(0, 0, 8, 0);
                     tv.setLayoutParams(params);
-                    
+
                     holder.tagsContainer.addView(tv);
                 }
             }

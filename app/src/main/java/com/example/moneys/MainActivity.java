@@ -1150,9 +1150,9 @@ public class MainActivity extends AppCompatActivity {
                 List<Wallet> allWallets = db.walletDao().getAll();
                 StringBuilder sb = new StringBuilder();
                 sb.append("date,wallet,type,category,value,note\n");
-                
+
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
-                
+
                 for (Transaction t : all) {
                     String walletName = "Unknown";
                     for (Wallet w : allWallets) {
@@ -1204,7 +1204,7 @@ public class MainActivity extends AppCompatActivity {
                 
                 List<Wallet> allWalletsList = db.walletDao().getAll();
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
-                
+
                 int importedCount = 0;
                 while ((line = reader.readLine()) != null) {
                     if (firstLine) {
@@ -1259,9 +1259,9 @@ public class MainActivity extends AppCompatActivity {
                 List<Wallet> allWallets = db.walletDao().getAll();
                 StringBuilder sb = new StringBuilder();
                 sb.append("date\twallet\ttype\tcategory\tvalue\tnote\n");
-                
+
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
-                
+
                 for (Transaction t : all) {
                     String walletName = "Unknown";
                     for (Wallet w : allWallets) {
@@ -1312,7 +1312,7 @@ public class MainActivity extends AppCompatActivity {
                 
                 List<Wallet> allWalletsList = db.walletDao().getAll();
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
-                
+
                 int importedCount = 0;
                 while ((line = reader.readLine()) != null) {
                     if (firstLine) {
