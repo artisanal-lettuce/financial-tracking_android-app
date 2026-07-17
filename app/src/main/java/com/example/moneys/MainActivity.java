@@ -470,13 +470,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (total < 0) {
-            futureTransactionsAmount.setText(String.format(Locale.getDefault(), "- %,.2f €", Math.abs(total)));
+            futureTransactionsAmount.setText(CurrencyUtils.formatAmountWithSign(Math.abs(total), true, false));
             futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.spendee_expense));
         } else if (total > 0) {
-            futureTransactionsAmount.setText(String.format(Locale.getDefault(), "+ %,.2f €", total));
+            futureTransactionsAmount.setText(CurrencyUtils.formatAmountWithSign(total, false, false));
             futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.spendee_income));
         } else {
-            futureTransactionsAmount.setText(String.format(Locale.getDefault(), "%,.2f €", 0.0));
+            futureTransactionsAmount.setText(CurrencyUtils.formatAmount(0.0));
             futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.text_main));
         }
     }
@@ -598,7 +598,7 @@ public class MainActivity extends AppCompatActivity {
             CategoryUtils.setFramedIcon(imageIcon, category.getIconName(), category.getColor());
         }
 
-        textAmount.setText(String.format(Locale.getDefault(), "%,.2f €", transaction.getAmount()));
+        textAmount.setText(CurrencyUtils.formatAmount(transaction.getAmount()));
         int colorRes = R.color.spendee_income;
         if (transaction.isExpense()) {
             colorRes = R.color.spendee_expense;
@@ -611,25 +611,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (transaction.getTags() != null && !transaction.getTags().isEmpty()) {
             tagsScrollView.setVisibility(View.VISIBLE);
-            tagsContainer.removeAllViews();
-            String[] tags = transaction.getTags().split(",");
-            java.util.Arrays.sort(tags);
-            for (String tag : tags) {
-                if (!tag.trim().isEmpty()) {
-                    TextView tv = new TextView(this);
-                    tv.setText("#" + tag.trim());
-                    tv.setTextSize(10);
-                    tv.setTextColor(0xFF808080);
-                    tv.setPadding(0, 4, 12, 4);
-
-                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    params.setMargins(0, 0, 8, 0);
-                    tv.setLayoutParams(params);
-
-                    tagsContainer.addView(tv);
-                }
-            }
+            TagUtils.renderTags(this, tagsContainer, transaction.getTags());
         } else {
             tagsScrollView.setVisibility(View.GONE);
         }
@@ -1053,9 +1035,9 @@ public class MainActivity extends AppCompatActivity {
             }
             
             runOnUiThread(() -> {
-                analysisNetBalance.setText(String.format(Locale.getDefault(), "%,.2f €", finalTotalIncome - finalTotalExpense));
-                analysisTotalIncome.setText(String.format(Locale.getDefault(), "%,.2f €", finalTotalIncome));
-                analysisTotalExpense.setText(String.format(Locale.getDefault(), "%,.2f €", finalTotalExpense));
+                analysisNetBalance.setText(CurrencyUtils.formatAmount(finalTotalIncome - finalTotalExpense));
+                analysisTotalIncome.setText(CurrencyUtils.formatAmount(finalTotalIncome));
+                analysisTotalExpense.setText(CurrencyUtils.formatAmount(finalTotalExpense));
 
                 analysisDonutChart.setData(donutData);
 
@@ -1401,13 +1383,13 @@ public class MainActivity extends AppCompatActivity {
         double intervalBalance = income - expense;
         
         if (intervalBalance < 0) {
-            totalBalanceText.setText(String.format(Locale.getDefault(), "- %,.2f €", Math.abs(intervalBalance)));
+            totalBalanceText.setText(CurrencyUtils.formatAmountWithSign(Math.abs(intervalBalance), true, false));
         } else {
-            totalBalanceText.setText(String.format(Locale.getDefault(), "%,.2f €", intervalBalance));
+            totalBalanceText.setText(CurrencyUtils.formatAmount(intervalBalance));
         }
 
-        incomeTotalText.setText(String.format(Locale.getDefault(), "%,.2f €", income));
-        expenseTotalText.setText(String.format(Locale.getDefault(), "%,.2f €", expense));
+        incomeTotalText.setText(CurrencyUtils.formatAmount(income));
+        expenseTotalText.setText(CurrencyUtils.formatAmount(expense));
 
         updateBars(income, expense);
     }
@@ -1422,9 +1404,13 @@ public class MainActivity extends AppCompatActivity {
             icons.add(R.drawable.ic_wallet_5);
             icons.add(R.drawable.ic_wallet_6);
             icons.add(R.drawable.ic_wallet_7);
+            icons.add(R.drawable.ic_wallets);
         }
         
+        icons.add(R.drawable.ic_analysis);
+        icons.add(R.drawable.ic_apartment);
         icons.add(R.drawable.ic_bank);
+        icons.add(R.drawable.ic_briefcase);
         icons.add(R.drawable.ic_car);
         icons.add(R.drawable.ic_cat);
         icons.add(R.drawable.ic_clothes_1);
@@ -1443,10 +1429,14 @@ public class MainActivity extends AppCompatActivity {
         icons.add(R.drawable.ic_health);
         icons.add(R.drawable.ic_home_euro);
         icons.add(R.drawable.ic_home_improvement);
+        icons.add(R.drawable.ic_house);
+        icons.add(R.drawable.ic_main);
         icons.add(R.drawable.ic_parking);
         icons.add(R.drawable.ic_pet_food);
         icons.add(R.drawable.ic_pets);
         icons.add(R.drawable.ic_public_transport);
+        icons.add(R.drawable.ic_return);
+        icons.add(R.drawable.ic_settings);
         icons.add(R.drawable.ic_shopping);
         icons.add(R.drawable.ic_sports);
         icons.add(R.drawable.ic_subscriptions);
@@ -1463,6 +1453,7 @@ public class MainActivity extends AppCompatActivity {
             icons.add(R.drawable.ic_wallet_5);
             icons.add(R.drawable.ic_wallet_6);
             icons.add(R.drawable.ic_wallet_7);
+            icons.add(R.drawable.ic_wallets);
         }
         return icons;
     }

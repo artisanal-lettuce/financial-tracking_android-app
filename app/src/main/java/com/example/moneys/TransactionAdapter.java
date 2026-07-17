@@ -80,9 +80,10 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
             colorRes = R.color.text_main;
         }
 
-        String amountText = String.format(Locale.getDefault(), "%s%,.2f €",
-                amountPrefix,
-                transaction.getAmount());
+        String amountText = CurrencyUtils.formatAmountWithSign(
+                transaction.getAmount(),
+                transaction.isExpense(),
+                transaction.isTransfer());
         holder.amountTextView.setText(amountText);
         holder.amountTextView.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), colorRes));
 
@@ -118,25 +119,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
 
         if (transaction.getTags() != null && !transaction.getTags().isEmpty()) {
             holder.tagsScrollView.setVisibility(View.VISIBLE);
-            holder.tagsContainer.removeAllViews();
-            String[] tags = transaction.getTags().split(",");
-            java.util.Arrays.sort(tags);
-            for (String tag : tags) {
-                if (!tag.trim().isEmpty()) {
-                    TextView tv = new TextView(holder.itemView.getContext());
-                    tv.setText("#" + tag.trim());
-                    tv.setTextSize(10);
-                    tv.setTextColor(0xFF808080);
-                    tv.setPadding(0, 4, 12, 4);
-
-                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    params.setMargins(0, 0, 8, 0);
-                    tv.setLayoutParams(params);
-
-                    holder.tagsContainer.addView(tv);
-                }
-            }
+            TagUtils.renderTags(holder.itemView.getContext(), holder.tagsContainer, transaction.getTags());
         } else {
             holder.tagsScrollView.setVisibility(View.GONE);
         }
@@ -163,43 +146,17 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
             showHeader = true;
         } else {
             Transaction prevTransaction = transactions.get(position - 1);
-            if (!isSameDay(transaction.getDate(), prevTransaction.getDate())) {
+            if (!DateUtils.isSameDay(transaction.getDate(), prevTransaction.getDate())) {
                 showHeader = true;
             }
         }
 
         if (showHeader) {
             holder.dayHeaderLayout.setVisibility(View.VISIBLE);
-            holder.dayHeaderText.setText(getDayLabel(transaction.getDate()));
+            holder.dayHeaderText.setText(DateUtils.getDayLabel(transaction.getDate()));
         } else {
             holder.dayHeaderLayout.setVisibility(View.GONE);
         }
-    }
-
-    private boolean isSameDay(long date1, long date2) {
-        Calendar cal1 = Calendar.getInstance();
-        cal1.setTimeInMillis(date1);
-        Calendar cal2 = Calendar.getInstance();
-        cal2.setTimeInMillis(date2);
-        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
-               cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR);
-    }
-
-    private String getDayLabel(long date) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(date);
-        Calendar now = Calendar.getInstance();
-        
-        if (isSameDay(date, now.getTimeInMillis())) {
-            return "Today";
-        }
-        
-        now.add(Calendar.DAY_OF_YEAR, -1);
-        if (isSameDay(date, now.getTimeInMillis())) {
-            return "Yesterday";
-        }
-        
-        return headerDateFormat.format(new Date(date));
     }
 
     @Override

@@ -49,7 +49,6 @@ public class WalletAdapter extends RecyclerView.Adapter<WalletAdapter.WalletView
     static class WalletViewHolder extends RecyclerView.ViewHolder {
         TextView nameTextView;
         TextView balanceTextView;
-        TextView currencyTextView;
         TextView goalTextView;
         ImageView goalReachedIcon;
         ImageView iconView;
@@ -59,7 +58,6 @@ public class WalletAdapter extends RecyclerView.Adapter<WalletAdapter.WalletView
             super(itemView);
             nameTextView = itemView.findViewById(R.id.wallet_name);
             balanceTextView = itemView.findViewById(R.id.wallet_balance);
-            currencyTextView = itemView.findViewById(R.id.wallet_currency);
             goalTextView = itemView.findViewById(R.id.wallet_goal);
             goalReachedIcon = itemView.findViewById(R.id.goal_reached_icon);
             iconView = itemView.findViewById(R.id.wallet_icon);
@@ -74,23 +72,21 @@ public class WalletAdapter extends RecyclerView.Adapter<WalletAdapter.WalletView
         public void bind(Wallet wallet, Double balance) {
             currentWallet = wallet;
             nameTextView.setText(wallet.getName());
-            currencyTextView.setText(wallet.getCurrency());
             CategoryUtils.setFramedIcon(iconView, wallet.getIconRes(), wallet.getColor());
             
             if (balance == null) balance = 0.0;
-            balanceTextView.setText(String.format(Locale.getDefault(), "%,.2f €", balance));
+            balanceTextView.setText(CurrencyUtils.formatAmount(balance));
 
             if (wallet.getGoal() != null && wallet.getGoal() > 0) {
                 goalTextView.setVisibility(View.VISIBLE);
-                goalTextView.setText(String.format(Locale.getDefault(), "Goal: %,.2f €", wallet.getGoal()));
+                goalTextView.setText(itemView.getContext().getString(R.string.goal_format, CurrencyUtils.formatAmount(wallet.getGoal())));
                 
                 if (balance >= wallet.getGoal()) {
                     goalReachedIcon.setVisibility(View.VISIBLE);
-                    goalTextView.setTextColor(itemView.getContext().getResources().getColor(R.color.brand_primary));
                 } else {
                     goalReachedIcon.setVisibility(View.GONE);
-                    goalTextView.setTextColor(itemView.getContext().getResources().getColor(R.color.brand_secondary));
                 }
+                goalTextView.setTextColor(itemView.getContext().getResources().getColor(R.color.text_secondary));
             } else {
                 goalTextView.setVisibility(View.GONE);
                 goalReachedIcon.setVisibility(View.GONE);

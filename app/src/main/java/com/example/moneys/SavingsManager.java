@@ -165,13 +165,16 @@ public class SavingsManager {
         if (roundingType == null) return 0;
         switch (roundingType) {
             case "NEAREST_EURO":
-                target = Math.ceil(amount - 0.001);
+                target = Math.ceil(amount);
+                if (target == amount) target += 1.0;
                 break;
             case "NEAREST_5":
-                target = Math.ceil((amount - 0.001) / 5.0) * 5.0;
+                target = Math.ceil(amount / 5.0) * 5.0;
+                if (target == amount) target += 5.0;
                 break;
             case "NEAREST_10":
-                target = Math.ceil((amount - 0.001) / 10.0) * 10.0;
+                target = Math.ceil(amount / 10.0) * 10.0;
+                if (target == amount) target += 10.0;
                 break;
             default:
                 return 0;

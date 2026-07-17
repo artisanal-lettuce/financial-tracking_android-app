@@ -283,7 +283,7 @@ public class ManageSavingsActivity extends AppCompatActivity {
 
             if ("SCHEDULED".equals(action.getType())) {
                 holder.title.setText("Scheduled Savings");
-                String value = action.isPercentage() ? action.getAmount() + "%" : String.format(Locale.getDefault(), "%,.2f €", action.getAmount());
+                String value = action.isPercentage() ? action.getAmount() + "%" : CurrencyUtils.formatAmount(action.getAmount());
                 Wallet sourceWallet = null;
                 for (Wallet w : wallets) {
                     if (w.getId() == action.getSourceWalletId()) {

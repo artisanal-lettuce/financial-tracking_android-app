@@ -97,4 +97,5 @@
     <string name="search_transactions">Search transactions…</string>
     <string name="tap_to_view_all">Tap to view all</string>
     <string name="add_new_wallet">Add New Wallet</string>
+    <string name="goal_format">Goal: %1$s</string>
 </resources>

@@ -118,7 +118,7 @@ public class FutureTransactionsActivity extends AppCompatActivity {
             CategoryUtils.setFramedIcon(imageIcon, category.getIconName(), category.getColor());
         }
 
-        textAmount.setText(String.format(Locale.getDefault(), "%,.2f €", transaction.getAmount()));
+        textAmount.setText(CurrencyUtils.formatAmount(transaction.getAmount()));
         int colorRes = R.color.spendee_income;
         if (transaction.isExpense()) {
             colorRes = R.color.spendee_expense;
@@ -134,25 +134,7 @@ public class FutureTransactionsActivity extends AppCompatActivity {
 
         if (transaction.getTags() != null && !transaction.getTags().isEmpty()) {
             tagsScrollView.setVisibility(View.VISIBLE);
-            tagsContainer.removeAllViews();
-            String[] tags = transaction.getTags().split(",");
-            java.util.Arrays.sort(tags);
-            for (String tag : tags) {
-                if (!tag.trim().isEmpty()) {
-                    TextView tv = new TextView(this);
-                    tv.setText("#" + tag.trim());
-                    tv.setTextSize(10);
-                    tv.setTextColor(0xFF808080);
-                    tv.setPadding(0, 4, 12, 4);
-
-                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    params.setMargins(0, 0, 8, 0);
-                    tv.setLayoutParams(params);
-
-                    tagsContainer.addView(tv);
-                }
-            }
+            TagUtils.renderTags(this, tagsContainer, transaction.getTags());
         } else {
             tagsScrollView.setVisibility(View.GONE);
         }
