@@ -46,7 +46,12 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
     public void onBindViewHolder(@NonNull TransactionViewHolder holder, int position) {
         Transaction transaction = transactions.get(position);
         holder.categoryTextView.setText(transaction.getCategory());
-        holder.noteTextView.setText(transaction.getNote());
+        if (transaction.getNote() != null && !transaction.getNote().isEmpty()) {
+            holder.noteTextView.setVisibility(View.VISIBLE);
+            holder.noteTextView.setText(transaction.getNote());
+        } else {
+            holder.noteTextView.setVisibility(View.GONE);
+        }
         
         Category category = null;
         if (categories != null) {

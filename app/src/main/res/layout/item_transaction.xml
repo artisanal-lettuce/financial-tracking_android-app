@@ -98,23 +98,11 @@
                         app:tint="@color/text_secondary" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/transaction_note"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:text="Note"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-
                 <HorizontalScrollView
                     android:id="@+id/tags_scroll_view"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:scrollbars="none"
-                    android:layout_marginTop="4dp"
                     android:visibility="gone">
 
                     <LinearLayout
@@ -123,6 +111,18 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal" />
                 </HorizontalScrollView>
+
+                <TextView
+                    android:id="@+id/transaction_note"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="sans-serif"
+                    android:text="Note"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
             </LinearLayout>
 
             <LinearLayout

@@ -10,7 +10,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="12dp"
-        android:paddingBottom="100dp"
+        android:paddingBottom="92dp"
         android:clipToPadding="false">
 
         <TextView

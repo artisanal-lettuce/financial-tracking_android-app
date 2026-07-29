@@ -14,7 +14,7 @@
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="48dp"
             app:navigationIcon="@android:drawable/ic_menu_close_clear_cancel"
             app:navigationIconTint="@color/text_main"
             app:title="Add Transaction"
@@ -31,16 +31,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="0dp"
+            android:paddingBottom="16dp">
 
             <RadioGroup
                 android:id="@+id/radio_group_type"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginBottom="24dp"
+                android:layout_height="36dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp"
                 android:background="@drawable/spinner_bg"
                 android:orientation="horizontal"
-                android:padding="3dp">
+                android:padding="2dp">
 
             <RadioButton
                     android:id="@+id/radio_expense"
@@ -148,7 +152,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp"
+                android:paddingVertical="8dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:background="?attr/selectableItemBackground">
@@ -184,7 +188,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/divider"
-                android:layout_marginBottom="20dp" />
+                android:layout_marginBottom="12dp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -202,7 +206,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp"
+                android:paddingVertical="8dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:background="?attr/selectableItemBackground">
@@ -239,7 +243,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/divider"
-                android:layout_marginBottom="20dp" />
+                android:layout_marginBottom="12dp" />
 
             <TextView
                 android:id="@+id/text_wallet_label"
@@ -311,7 +315,7 @@
                 android:layout_height="wrap_content"
                 android:background="@null"
                 android:hint="Add a note..."
-                android:paddingVertical="12dp"
+                android:paddingVertical="8dp"
                 android:textColor="@color/text_main"
                 android:fontFamily="sans-serif"
                 android:textSize="15sp"
@@ -322,7 +326,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/divider"
-                android:layout_marginBottom="20dp" />
+                android:layout_marginBottom="12dp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -353,7 +357,7 @@
                     android:layout_height="wrap_content"
                     android:background="@null"
                     android:hint="Search or add tags..."
-                    android:paddingVertical="12dp"
+                    android:paddingVertical="8dp"
                     android:textColor="@color/text_main"
                     android:fontFamily="sans-serif"
                     android:textSize="15sp"
@@ -367,7 +371,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/divider"
-                android:layout_marginBottom="20dp" />
+                android:layout_marginBottom="12dp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -383,7 +387,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp"
+                android:paddingVertical="8dp"
                 android:gravity="center_vertical">
 
                 <com.google.android.material.card.MaterialCardView
@@ -430,7 +434,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/divider"
-                android:layout_marginBottom="20dp" />
+                android:layout_marginBottom="12dp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -515,8 +519,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/divider"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="32dp" />
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="24dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_save"

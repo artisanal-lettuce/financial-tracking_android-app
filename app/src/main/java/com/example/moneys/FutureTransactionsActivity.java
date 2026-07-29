@@ -127,7 +127,13 @@ public class FutureTransactionsActivity extends AppCompatActivity {
         }
         textAmount.setTextColor(ContextCompat.getColor(this, colorRes));
         textCategory.setText(transaction.getCategory());
-        textNote.setText(transaction.getNote());
+        
+        if (transaction.getNote() != null && !transaction.getNote().isEmpty()) {
+            textNote.setVisibility(View.VISIBLE);
+            textNote.setText(transaction.getNote());
+        } else {
+            textNote.setVisibility(View.GONE);
+        }
 
         View tagsScrollView = view.findViewById(R.id.tags_scroll_view);
         LinearLayout tagsContainer = view.findViewById(R.id.tags_container);

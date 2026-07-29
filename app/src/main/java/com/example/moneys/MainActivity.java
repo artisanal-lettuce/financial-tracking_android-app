@@ -607,7 +607,13 @@ public class MainActivity extends AppCompatActivity {
         }
         textAmount.setTextColor(ContextCompat.getColor(this, colorRes));
         textCategory.setText(transaction.getCategory());
-        textNote.setText(transaction.getNote());
+        
+        if (transaction.getNote() != null && !transaction.getNote().isEmpty()) {
+            textNote.setVisibility(View.VISIBLE);
+            textNote.setText(transaction.getNote());
+        } else {
+            textNote.setVisibility(View.GONE);
+        }
 
         if (transaction.getTags() != null && !transaction.getTags().isEmpty()) {
             tagsScrollView.setVisibility(View.VISIBLE);
