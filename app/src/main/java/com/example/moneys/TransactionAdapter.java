@@ -70,11 +70,11 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         holder.cardView.setCardBackgroundColor(ColorStateList.valueOf(transparentColor));
 
         String amountPrefix = "+";
-        int colorRes = R.color.spendee_income;
+        int colorRes = R.color.app_income;
 
         if (transaction.isExpense()) {
             amountPrefix = "-";
-            colorRes = R.color.spendee_expense;
+            colorRes = R.color.app_expense;
         } else if (transaction.isTransfer()) {
             amountPrefix = ""; // Or some transfer icon
             colorRes = R.color.text_main;

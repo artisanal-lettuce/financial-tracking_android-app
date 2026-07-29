@@ -164,8 +164,8 @@ public class ManageCategoriesActivity extends AppCompatActivity {
         if (category != null) {
             MaterialButton btnDelete = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             btnDelete.setText("Delete Category");
-            btnDelete.setTextColor(ColorStateList.valueOf(getColor(R.color.spendee_expense)));
-            btnDelete.setStrokeColor(ColorStateList.valueOf(getColor(R.color.spendee_expense)));
+            btnDelete.setTextColor(ColorStateList.valueOf(getColor(R.color.app_expense)));
+            btnDelete.setStrokeColor(ColorStateList.valueOf(getColor(R.color.app_expense)));
             btnDelete.setOnClickListener(v -> {
                 deleteCategory(category);
                 dialog.dismiss();

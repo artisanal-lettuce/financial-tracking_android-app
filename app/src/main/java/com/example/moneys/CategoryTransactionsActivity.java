@@ -145,9 +145,9 @@ public class CategoryTransactionsActivity extends AppCompatActivity {
         }
 
         textAmount.setText(String.format(Locale.getDefault(), "%,.2f €", transaction.getAmount()));
-        int colorRes = R.color.spendee_income;
+        int colorRes = R.color.app_income;
         if (transaction.isExpense()) {
-            colorRes = R.color.spendee_expense;
+            colorRes = R.color.app_expense;
         } else if (transaction.isTransfer()) {
             colorRes = R.color.text_main;
         }

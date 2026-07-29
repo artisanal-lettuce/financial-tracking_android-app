@@ -82,7 +82,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:text="Apply"
-        android:backgroundTint="@color/spendee_primary"
+        android:backgroundTint="@color/app_primary"
         android:textColor="@android:color/white" />
 
 </LinearLayout>

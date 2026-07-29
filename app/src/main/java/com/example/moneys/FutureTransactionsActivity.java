@@ -119,9 +119,9 @@ public class FutureTransactionsActivity extends AppCompatActivity {
         }
 
         textAmount.setText(CurrencyUtils.formatAmount(transaction.getAmount()));
-        int colorRes = R.color.spendee_income;
+        int colorRes = R.color.app_income;
         if (transaction.isExpense()) {
-            colorRes = R.color.spendee_expense;
+            colorRes = R.color.app_expense;
         } else if (transaction.isTransfer()) {
             colorRes = R.color.text_main;
         }

@@ -10,13 +10,13 @@
     <color name="brand_secondary_light">#DDE8E9</color>
     <color name="brand_tertiary">#3B3B56</color>
 
-    <color name="spendee_primary">@color/brand_primary</color>
-    <color name="spendee_primary_light">@color/brand_primary_light</color>
-    <color name="spendee_primary_dark">@color/brand_secondary</color>
-    <color name="spendee_accent">@color/brand_secondary</color>
+    <color name="app_primary">@color/brand_primary</color>
+    <color name="app_primary_light">@color/brand_primary_light</color>
+    <color name="app_primary_dark">@color/brand_secondary</color>
+    <color name="app_accent">@color/brand_secondary</color>
 
-    <color name="spendee_income">#007300</color>
-    <color name="spendee_expense">#AB331B</color>
+    <color name="app_income">#007300</color>
+    <color name="app_expense">#AB331B</color>
 
     <color name="income_bar_color">#007300</color>
     <color name="expense_bar_color">#AB331B</color>

@@ -32,6 +32,6 @@
             android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_delete"
-            app:tint="@color/spendee_expense" />
+            app:tint="@color/app_expense" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

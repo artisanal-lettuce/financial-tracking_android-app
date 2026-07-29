@@ -19,7 +19,7 @@ public class Wallet {
         this.currency = "EUR";
         this.iconRes = android.R.drawable.ic_menu_save; // Default icon
         this.initialBalance = 0.0;
-        this.color = 0xFF558084; // Default spendee_primary
+        this.color = 0xFF558084; // Default app_primary
         this.goal = null;
     }
 

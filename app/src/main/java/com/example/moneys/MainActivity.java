@@ -471,10 +471,10 @@ public class MainActivity extends AppCompatActivity {
 
         if (total < 0) {
             futureTransactionsAmount.setText(CurrencyUtils.formatAmountWithSign(Math.abs(total), true, false));
-            futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.spendee_expense));
+            futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.app_expense));
         } else if (total > 0) {
             futureTransactionsAmount.setText(CurrencyUtils.formatAmountWithSign(total, false, false));
-            futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.spendee_income));
+            futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.app_income));
         } else {
             futureTransactionsAmount.setText(CurrencyUtils.formatAmount(0.0));
             futureTransactionsAmount.setTextColor(ContextCompat.getColor(this, R.color.text_main));
@@ -599,9 +599,9 @@ public class MainActivity extends AppCompatActivity {
         }
 
         textAmount.setText(CurrencyUtils.formatAmount(transaction.getAmount()));
-        int colorRes = R.color.spendee_income;
+        int colorRes = R.color.app_income;
         if (transaction.isExpense()) {
-            colorRes = R.color.spendee_expense;
+            colorRes = R.color.app_expense;
         } else if (transaction.isTransfer()) {
             colorRes = R.color.text_main;
         }
@@ -1047,8 +1047,8 @@ public class MainActivity extends AppCompatActivity {
                 analysisRecyclerView.setAdapter(analysisAdapter);
 
                 List<LineChartView.LineData> lineDataSets = new ArrayList<>();
-                lineDataSets.add(new LineChartView.LineData(incomeValues, ContextCompat.getColor(MainActivity.this, R.color.spendee_income)));
-                lineDataSets.add(new LineChartView.LineData(expenseValues, ContextCompat.getColor(MainActivity.this, R.color.spendee_expense)));
+                lineDataSets.add(new LineChartView.LineData(incomeValues, ContextCompat.getColor(MainActivity.this, R.color.app_income)));
+                lineDataSets.add(new LineChartView.LineData(expenseValues, ContextCompat.getColor(MainActivity.this, R.color.app_expense)));
                 analysisLineChart.setData(lineDataSets, monthLabels);
                 
                 analysisAdapter = new AnalysisAdapter(analysisList, finalActiveTotal, ca -> {

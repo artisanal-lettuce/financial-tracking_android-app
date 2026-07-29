@@ -2,6 +2,7 @@ package com.example.moneys;
 
 import android.content.res.ColorStateList;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -50,6 +51,7 @@ public class WalletAdapter extends RecyclerView.Adapter<WalletAdapter.WalletView
         TextView nameTextView;
         TextView balanceTextView;
         TextView goalTextView;
+        ProgressBar goalProgressBar;
         ImageView goalReachedIcon;
         ImageView iconView;
         private Wallet currentWallet;
@@ -59,6 +61,7 @@ public class WalletAdapter extends RecyclerView.Adapter<WalletAdapter.WalletView
             nameTextView = itemView.findViewById(R.id.wallet_name);
             balanceTextView = itemView.findViewById(R.id.wallet_balance);
             goalTextView = itemView.findViewById(R.id.wallet_goal);
+            goalProgressBar = itemView.findViewById(R.id.wallet_goal_progress);
             goalReachedIcon = itemView.findViewById(R.id.goal_reached_icon);
             iconView = itemView.findViewById(R.id.wallet_icon);
 
@@ -79,8 +82,12 @@ public class WalletAdapter extends RecyclerView.Adapter<WalletAdapter.WalletView
 
             if (wallet.getGoal() != null && wallet.getGoal() > 0) {
                 goalTextView.setVisibility(View.VISIBLE);
+                goalProgressBar.setVisibility(View.VISIBLE);
                 goalTextView.setText(itemView.getContext().getString(R.string.goal_format, CurrencyUtils.formatAmount(wallet.getGoal())));
                 
+                int progress = (int) (balance / wallet.getGoal() * 100);
+                goalProgressBar.setProgress(Math.min(progress, 100));
+
                 if (balance >= wallet.getGoal()) {
                     goalReachedIcon.setVisibility(View.VISIBLE);
                 } else {
@@ -89,6 +96,7 @@ public class WalletAdapter extends RecyclerView.Adapter<WalletAdapter.WalletView
                 goalTextView.setTextColor(itemView.getContext().getResources().getColor(R.color.text_secondary));
             } else {
                 goalTextView.setVisibility(View.GONE);
+                goalProgressBar.setVisibility(View.GONE);
                 goalReachedIcon.setVisibility(View.GONE);
             }
         }
