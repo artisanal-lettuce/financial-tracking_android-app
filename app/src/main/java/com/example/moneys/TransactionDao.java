@@ -12,7 +12,7 @@ public interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY date DESC")
     LiveData<List<Transaction>> getAllTransactions();
 
-    @Query("SELECT * FROM transactions WHERE walletId = :walletId ORDER BY date DESC")
+    @Query("SELECT * FROM transactions WHERE walletId = :walletId OR toWalletId = :walletId OR roundUpDestinationWalletId = :walletId ORDER BY date DESC")
     LiveData<List<Transaction>> getTransactionsByWallet(int walletId);
 
     @Insert
@@ -41,4 +41,7 @@ public interface TransactionDao {
 
     @Query("DELETE FROM transactions WHERE parentTransactionId = :parentId AND date > :afterDate")
     void deleteFutureRecurrences(int parentId, long afterDate);
+
+    @Query("SELECT * FROM transactions WHERE tags LIKE '%' || :tagName || '%'")
+    List<Transaction> getTransactionsWithTag(String tagName);
 }

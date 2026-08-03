@@ -43,7 +43,7 @@ public class ManageTagsActivity extends AppCompatActivity {
         recyclerView = findViewById(R.id.recycler_view_tags);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         
-        adapter = new TagAdapter(new ArrayList<>(), this::deleteTag);
+        adapter = new TagAdapter(new ArrayList<>(), this::editTag, this::deleteTag);
         recyclerView.setAdapter(adapter);
 
         findViewById(R.id.btn_new_tag).setOnClickListener(v -> showAddTagDialog());
@@ -87,6 +87,61 @@ public class ManageTagsActivity extends AppCompatActivity {
         });
     }
 
+    private void editTag(Tag tag) {
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setText(tag.getName());
+        input.setHint("Tag name");
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setSingleLine(true);
+        input.setSelection(tag.getName().length());
+        
+        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout container = new android.widget.FrameLayout(this);
+        container.setPadding(padding, padding / 2, padding, padding / 2);
+        container.addView(input);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Edit Tag")
+                .setView(container)
+                .setPositiveButton("Update", (dialog, which) -> {
+                    String newName = input.getText().toString().trim().toLowerCase();
+                    if (!newName.isEmpty() && !newName.equals(tag.getName())) {
+                        String oldName = tag.getName();
+                        tag.setName(newName);
+                        Executors.newSingleThreadExecutor().execute(() -> {
+                            // Update the tag itself
+                            db.tagDao().update(tag);
+                            
+                            // Update all transactions that have this tag
+                            List<Transaction> transactions = db.transactionDao().getTransactionsWithTag(oldName);
+                            for (Transaction t : transactions) {
+                                String tagsStr = t.getTags();
+                                if (tagsStr != null) {
+                                    String[] tagArray = tagsStr.split(",");
+                                    boolean changed = false;
+                                    java.util.List<String> updatedTags = new java.util.ArrayList<>();
+                                    for (String s : tagArray) {
+                                        String trimmed = s.trim();
+                                        if (trimmed.equalsIgnoreCase(oldName)) {
+                                            updatedTags.add(newName);
+                                            changed = true;
+                                        } else {
+                                            updatedTags.add(trimmed);
+                                        }
+                                    }
+                                    if (changed) {
+                                        t.setTags(android.text.TextUtils.join(",", updatedTags));
+                                        db.transactionDao().update(t);
+                                    }
+                                }
+                            }
+                        });
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void deleteTag(Tag tag) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Delete Tag")
@@ -102,14 +157,20 @@ public class ManageTagsActivity extends AppCompatActivity {
 
     private static class TagAdapter extends RecyclerView.Adapter<TagAdapter.TagViewHolder> {
         private List<Tag> tags;
+        private final OnTagClickListener clickListener;
         private final OnTagDeleteListener deleteListener;
+
+        interface OnTagClickListener {
+            void onClick(Tag tag);
+        }
 
         interface OnTagDeleteListener {
             void onDelete(Tag tag);
         }
 
-        TagAdapter(List<Tag> tags, OnTagDeleteListener deleteListener) {
+        TagAdapter(List<Tag> tags, OnTagClickListener clickListener, OnTagDeleteListener deleteListener) {
             this.tags = tags;
+            this.clickListener = clickListener;
             this.deleteListener = deleteListener;
         }
 
@@ -129,6 +190,7 @@ public class ManageTagsActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull TagViewHolder holder, int position) {
             Tag tag = tags.get(position);
             holder.tagName.setText(tag.getName());
+            holder.itemView.setOnClickListener(v -> clickListener.onClick(tag));
             holder.btnDelete.setOnClickListener(v -> deleteListener.onDelete(tag));
         }
 

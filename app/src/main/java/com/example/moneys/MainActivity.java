@@ -48,8 +48,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
@@ -80,6 +82,9 @@ public class MainActivity extends AppCompatActivity {
     private ArrayAdapter<String> intervalSpinnerAdapter;
     private Calendar currentViewingDate = Calendar.getInstance();
     private ActivityResultLauncher<String> importLauncher;
+    private ActivityResultLauncher<String> createDocumentLauncher;
+    private String pendingExportData;
+    private String pendingExportType; // "csv" or "tsv"
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -206,6 +211,24 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+
+        createDocumentLauncher = registerForActivityResult(new ActivityResultContracts.CreateDocument(), uri -> {
+            if (uri != null && pendingExportData != null) {
+                Executors.newSingleThreadExecutor().execute(() -> {
+                    try (java.io.OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        if (os != null) {
+                            os.write(pendingExportData.getBytes());
+                            runOnUiThread(() -> Toast.makeText(this, "Exported successfully", Toast.LENGTH_SHORT).show());
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        runOnUiThread(() -> Toast.makeText(this, "Failed to save file", Toast.LENGTH_SHORT).show());
+                    } finally {
+                        pendingExportData = null;
+                    }
+                });
+            }
+        });
         setupSettingsPage();
 
         btnToday.setOnClickListener(v -> {
@@ -225,10 +248,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
         
-        db.transactionDao().getAllTransactions().observe(this, transactions -> {
-            allTransactions = transactions;
-            filterAndDisplay();
-        });
+        observeTransactions();
 
         fabAdd.setOnClickListener(v -> {
             Log.d("Moneys", "FAB clicked");
@@ -294,12 +314,41 @@ public class MainActivity extends AppCompatActivity {
             allWallets.setIconRes(android.R.drawable.ic_menu_agenda);
             
             List<Wallet> spinnerList = new ArrayList<>(wallets);
-            spinnerList.add(0, allWallets);
+            spinnerList.add(allWallets);
 
             runOnUiThread(() -> {
                 ArrayAdapter<Wallet> walletAdapter = new ArrayAdapter<>(this, R.layout.spinner_item, spinnerList);
                 walletAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                 walletSpinner.setAdapter(walletAdapter);
+
+                // Find "Main Wallet" and set it as default
+                int defaultSelection = -1;
+                for (int i = 0; i < spinnerList.size(); i++) {
+                    if (spinnerList.get(i).getName().equalsIgnoreCase("Main Wallet")) {
+                        defaultSelection = i;
+                        break;
+                    }
+                }
+                
+                // If no "Main Wallet" found, use the first available wallet if it exists
+                if (defaultSelection == -1 && !wallets.isEmpty()) {
+                    // Find the index of the first real wallet in spinnerList
+                    for (int i = 0; i < spinnerList.size(); i++) {
+                        if (spinnerList.get(i).getId() != -1) {
+                            defaultSelection = i;
+                            break;
+                        }
+                    }
+                }
+
+                if (defaultSelection != -1) {
+                    walletSpinner.setSelection(defaultSelection);
+                    selectedWallet = spinnerList.get(defaultSelection);
+                } else {
+                    // Fallback to "All Wallets" which is at the end
+                    walletSpinner.setSelection(spinnerList.size() - 1);
+                    selectedWallet = spinnerList.get(spinnerList.size() - 1);
+                }
 
                 walletSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                     @Override
@@ -393,16 +442,28 @@ public class MainActivity extends AppCompatActivity {
 
             if (position == 0) { // Week
                 cal.set(Calendar.DAY_OF_WEEK, cal.getFirstDayOfWeek());
+                cal.set(Calendar.HOUR_OF_DAY, 0);
+                cal.set(Calendar.MINUTE, 0);
+                cal.set(Calendar.SECOND, 0);
+                cal.set(Calendar.MILLISECOND, 0);
                 startTime = cal.getTimeInMillis();
                 cal.add(Calendar.DAY_OF_YEAR, 7);
                 endTime = cal.getTimeInMillis();
             } else if (position == 1) { // Month
                 cal.set(Calendar.DAY_OF_MONTH, 1);
+                cal.set(Calendar.HOUR_OF_DAY, 0);
+                cal.set(Calendar.MINUTE, 0);
+                cal.set(Calendar.SECOND, 0);
+                cal.set(Calendar.MILLISECOND, 0);
                 startTime = cal.getTimeInMillis();
                 cal.add(Calendar.MONTH, 1);
                 endTime = cal.getTimeInMillis();
             } else if (position == 2) { // Year
                 cal.set(Calendar.DAY_OF_YEAR, 1);
+                cal.set(Calendar.HOUR_OF_DAY, 0);
+                cal.set(Calendar.MINUTE, 0);
+                cal.set(Calendar.SECOND, 0);
+                cal.set(Calendar.MILLISECOND, 0);
                 startTime = cal.getTimeInMillis();
                 cal.add(Calendar.YEAR, 1);
                 endTime = cal.getTimeInMillis();
@@ -410,6 +471,14 @@ public class MainActivity extends AppCompatActivity {
         }
 
         String query = searchInput.getText().toString().toLowerCase(java.util.Locale.getDefault()).trim();
+
+        Map<Integer, Transaction> nextOccurrences = new HashMap<>();
+
+        // Thresholds for the "Future Transactions" summary card
+        // We only show future transactions that pertain to the currently viewed interval.
+        // If viewing a past interval, futureStartThreshold > futureEndThreshold, so no transactions match.
+        long futureStartThreshold = Math.max(now, startTime);
+        long futureEndThreshold = endTime;
 
         for (Transaction t : allTransactions) {
             boolean isFuture = t.getDate() > now;
@@ -427,13 +496,72 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
 
-                if (isFuture) {
+                // Process recurrent/future logic for the Summary Card
+                boolean isRecurrentMaster = t.getRecurrence() != null && !"NONE".equals(t.getRecurrence()) && t.getParentTransactionId() == null;
+                boolean isChild = t.getParentTransactionId() != null;
+
+                if (isRecurrentMaster) {
+                    long nextDate = calculateNextOccurrence(t, now);
+                    if (nextDate != -1 && nextDate >= futureStartThreshold && nextDate < futureEndThreshold) {
+                        Transaction nextT = copyTransaction(t);
+                        nextT.setDate(nextDate);
+                        if (!nextOccurrences.containsKey(t.getId()) || nextDate < nextOccurrences.get(t.getId()).getDate()) {
+                            nextOccurrences.put(t.getId(), nextT);
+                        }
+                    }
+                } else if (isChild) {
+                    if (t.getDate() > now && t.getDate() >= futureStartThreshold && t.getDate() < futureEndThreshold) {
+                        int parentId = t.getParentTransactionId();
+                        if (!nextOccurrences.containsKey(parentId) || t.getDate() < nextOccurrences.get(parentId).getDate()) {
+                            nextOccurrences.put(parentId, t);
+                        }
+                    }
+                } else if (isFuture && t.getDate() >= futureStartThreshold && t.getDate() < futureEndThreshold) {
+                    // Non-recurrent regular future transaction
                     futureTransactions.add(t);
                 }
             }
         }
 
-        adapter = new TransactionAdapter(filtered, wallets, categories, this::showEditTransactionDialog);
+        // Add the earliest future instance for each recurrent series into futureTransactions for the summary card
+        for (Transaction nextT : nextOccurrences.values()) {
+            futureTransactions.add(nextT);
+        }
+
+        // Sort to show newest first
+        filtered.sort((t1, t2) -> Long.compare(t2.getDate(), t1.getDate()));
+
+        if (bottomNav != null && bottomNav.getSelectedItemId() == R.id.nav_timeline) {
+            if (filtered.isEmpty()) {
+                recyclerView.setVisibility(View.GONE);
+                placeholderLayout.setVisibility(View.VISIBLE);
+                placeholderText.setText("No transactions for this period.");
+                findViewById(R.id.header_layout).setVisibility(View.VISIBLE);
+                findViewById(R.id.bars_layout).setVisibility(View.VISIBLE);
+                findViewById(R.id.spinner_container).setVisibility(View.VISIBLE);
+            } else {
+                recyclerView.setVisibility(View.VISIBLE);
+                placeholderLayout.setVisibility(View.GONE);
+                findViewById(R.id.header_layout).setVisibility(View.VISIBLE);
+                findViewById(R.id.bars_layout).setVisibility(View.VISIBLE);
+                findViewById(R.id.spinner_container).setVisibility(View.VISIBLE);
+            }
+        }
+
+        adapter = new TransactionAdapter(filtered, wallets, categories, new TransactionAdapter.OnTransactionClickListener() {
+            @Override
+            public void onTransactionClick(Transaction transaction) {
+                showEditTransactionDialog(transaction);
+            }
+
+            @Override
+            public void onPhotoClick(Transaction transaction) {
+                showEditTransactionDialog(transaction, true);
+            }
+        });
+        if (selectedWallet != null) {
+            adapter.setCurrentWalletId(selectedWallet.getId());
+        }
         recyclerView.setAdapter(adapter);
         updateSummary(intervalTransactions);
         updateFutureSummary(futureTransactions);
@@ -554,13 +682,28 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
+        placeholderLayout.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                v.performClick();
+            }
+            gestureDetector.onTouchEvent(event);
+            return true;
+        });
+
         findViewById(R.id.header_layout).setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                v.performClick();
+            }
             gestureDetector.onTouchEvent(event);
             return true;
         });
     }
 
     private void showEditTransactionDialog(Transaction transaction) {
+        showEditTransactionDialog(transaction, false);
+    }
+
+    private void showEditTransactionDialog(Transaction transaction, boolean autoShowPhoto) {
         BottomSheetDialog bottomSheetDialog = new BottomSheetDialog(this);
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_edit_transaction, findViewById(R.id.main), false);
         bottomSheetDialog.setContentView(view);
@@ -578,7 +721,13 @@ public class MainActivity extends AppCompatActivity {
 
         if (transaction.getPhotoPath() != null && !transaction.getPhotoPath().isEmpty()) {
             photoCard.setVisibility(View.VISIBLE);
-            Glide.with(this).load(transaction.getPhotoPath()).into(imagePhoto);
+            String path = transaction.getPhotoPath();
+            Object loadTarget = path;
+            if (path.startsWith("/")) {
+                loadTarget = new java.io.File(path);
+            }
+            Glide.with(this).load(loadTarget).into(imagePhoto);
+            photoCard.setOnClickListener(v -> showFullPhoto(transaction.getPhotoPath()));
         } else {
             photoCard.setVisibility(View.GONE);
         }
@@ -648,6 +797,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         bottomSheetDialog.show();
+
+        if (autoShowPhoto && transaction.getPhotoPath() != null && !transaction.getPhotoPath().isEmpty()) {
+            showFullPhoto(transaction.getPhotoPath());
+        }
     }
 
     private void showWalletsOverview() {
@@ -900,34 +1053,44 @@ public class MainActivity extends AppCompatActivity {
             double totalIncome = 0;
 
             for (Transaction t : transactions) {
+                // Update totals for generic progress bars
                 if (t.isExpense()) {
                     totalExpense += t.getAmount();
-                    if (currentAnalysisType.equals("EXPENSE")) {
-                        String cat = t.getCategory();
-                        categoryAmounts.put(cat, categoryAmounts.getOrDefault(cat, 0.0) + t.getAmount());
-                        categoryCounts.put(cat, categoryCounts.getOrDefault(cat, 0) + 1);
-                    }
                 } else if (t.isIncome()) {
                     totalIncome += t.getAmount();
-                    if (currentAnalysisType.equals("INCOME")) {
+                } else if (t.isTransfer() && t.getNote() != null && t.getNote().startsWith("Accumulated Round-up")) {
+                    totalExpense += t.getAmount();
+                }
+
+                if (currentAnalysisType.equals("TAG")) {
+                    if (t.getTags() != null && !t.getTags().isEmpty()) {
+                        String[] tagList = t.getTags().split(",");
+                        for (String tag : tagList) {
+                            String trimmedTag = tag.trim();
+                            if (!trimmedTag.isEmpty()) {
+                                // For tags, sum expenses and incomes (absolute amount)
+                                if (!t.isTransfer() || (t.getNote() != null && t.getNote().startsWith("Accumulated Round-up"))) {
+                                    categoryAmounts.put(trimmedTag, categoryAmounts.getOrDefault(trimmedTag, 0.0) + t.getAmount());
+                                    categoryCounts.put(trimmedTag, categoryCounts.getOrDefault(trimmedTag, 0) + 1);
+                                }
+                            }
+                        }
+                    }
+                } else if (currentAnalysisType.equals("EXPENSE")) {
+                    if (t.isExpense() || (t.isTransfer() && t.getNote() != null && t.getNote().startsWith("Accumulated Round-up"))) {
                         String cat = t.getCategory();
                         categoryAmounts.put(cat, categoryAmounts.getOrDefault(cat, 0.0) + t.getAmount());
                         categoryCounts.put(cat, categoryCounts.getOrDefault(cat, 0) + 1);
                     }
-                } else if (t.isTransfer()) {
-                    boolean isRoundUp = t.getNote() != null && t.getNote().startsWith("Accumulated Round-up");
-                    if (isRoundUp) {
-                        totalExpense += t.getAmount();
-                        if (currentAnalysisType.equals("EXPENSE")) {
-                            String cat = t.getCategory();
-                            categoryAmounts.put(cat, categoryAmounts.getOrDefault(cat, 0.0) + t.getAmount());
-                            categoryCounts.put(cat, categoryCounts.getOrDefault(cat, 0) + 1);
-                        }
+                } else if (currentAnalysisType.equals("INCOME")) {
+                    if (t.isIncome()) {
+                        String cat = t.getCategory();
+                        categoryAmounts.put(cat, categoryAmounts.getOrDefault(cat, 0.0) + t.getAmount());
+                        categoryCounts.put(cat, categoryCounts.getOrDefault(cat, 0) + 1);
                     }
-
-                    if (currentAnalysisType.equals("TRANSFER")) {
+                } else if (currentAnalysisType.equals("TRANSFER")) {
+                    if (t.isTransfer()) {
                         String label = "To Wallet #" + t.getToWalletId();
-                        // Try to find wallet name
                         for (Wallet w : wallets) {
                             if (w.getId() == t.getToWalletId()) {
                                 label = w.getName();
@@ -936,24 +1099,6 @@ public class MainActivity extends AppCompatActivity {
                         }
                         categoryAmounts.put(label, categoryAmounts.getOrDefault(label, 0.0) + t.getAmount());
                         categoryCounts.put(label, categoryCounts.getOrDefault(label, 0) + 1);
-                    }
-                } else if (currentAnalysisType.equals("TAG")) {
-                    if (t.getTags() != null && !t.getTags().isEmpty()) {
-                        String[] tagList = t.getTags().split(",");
-                        for (String tag : tagList) {
-                            String trimmedTag = tag.trim();
-                            if (!trimmedTag.isEmpty()) {
-                                double val = t.getAmount();
-                                if (t.isExpense()) val = t.getAmount();
-                                // For tags, we might want to distinguish income/expense or just sum absolute?
-                                // Usually tags are used for expenses. Let's sum based on type.
-                                double factor = t.isExpense() ? 1 : (t.isIncome() ? -1 : 0);
-                                if (factor != 0) {
-                                    categoryAmounts.put(trimmedTag, categoryAmounts.getOrDefault(trimmedTag, 0.0) + t.getAmount());
-                                    categoryCounts.put(trimmedTag, categoryCounts.getOrDefault(trimmedTag, 0) + 1);
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -1077,6 +1222,9 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.header_layout).setVisibility(View.GONE);
         findViewById(R.id.bars_layout).setVisibility(View.GONE);
         findViewById(R.id.spinner_container).setVisibility(View.GONE);
+
+        // Debug log to confirm visibility
+        android.util.Log.d("Moneys", "showSettings() called, settingsContainer visible=" + (settingsContainer.getVisibility() == View.VISIBLE));
     }
 
     private void setupSettingsPage() {
@@ -1089,6 +1237,7 @@ public class MainActivity extends AppCompatActivity {
         // Scheduled
         findViewById(R.id.btn_manage_scheduled).setOnClickListener(v -> {
             Intent intent = new Intent(this, FutureTransactionsActivity.class);
+            intent.putExtra("SHOW_ALL", true);
             startActivity(intent);
         });
 
@@ -1137,7 +1286,7 @@ public class MainActivity extends AppCompatActivity {
                 List<Transaction> all = db.transactionDao().getAllTransactionsList();
                 List<Wallet> allWallets = db.walletDao().getAll();
                 StringBuilder sb = new StringBuilder();
-                sb.append("date,wallet,type,category,value,note\n");
+                sb.append("date,wallet,type,category,value,note,tags\n");
 
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
 
@@ -1151,32 +1300,23 @@ public class MainActivity extends AppCompatActivity {
                     }
                     
                     String note = t.getNote() == null ? "" : t.getNote().replace("\n", " ").replace(",", ";");
+                    String tags = t.getTags() == null ? "" : t.getTags().replace(",", ";");
                     sb.append(sdf.format(t.getDate())).append(",")
                       .append(walletName.replace(",", ";")).append(",")
                       .append(t.getType()).append(",")
                       .append(t.getCategory().replace(",", ";")).append(",")
                       .append(String.format(Locale.US, "%.2f", t.getAmount())).append(",")
-                      .append(note).append("\n");
+                      .append(note).append(",")
+                      .append(tags).append("\n");
                 }
 
-                File exportDir = new File(getCacheDir(), "exports");
-                exportDir.mkdirs();
-                File file = new File(exportDir, "moneys_export.csv");
-                FileOutputStream fos = new FileOutputStream(file);
-                fos.write(sb.toString().getBytes());
-                fos.close();
-
-                Uri contentUri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
-                Intent intent = new Intent(Intent.ACTION_SEND);
-                intent.setType("text/csv");
-                intent.putExtra(Intent.EXTRA_STREAM, contentUri);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                
-                runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Export CSV")));
+                pendingExportData = sb.toString();
+                runOnUiThread(() -> createDocumentLauncher.launch("moneys_export.csv"));
 
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show());
+                String errorMessage = e.getMessage() != null ? e.getMessage() : e.toString();
+                runOnUiThread(() -> Toast.makeText(this, "Export failed: " + errorMessage, Toast.LENGTH_LONG).show());
             }
         });
     }
@@ -1208,6 +1348,7 @@ public class MainActivity extends AppCompatActivity {
                         String category = parts[3].replace(";", ",");
                         double value = Double.parseDouble(parts[4].replace(",", "."));
                         String note = parts.length > 5 ? parts[5].replace(";", ",") : "";
+                        String tags = parts.length > 6 ? parts[6].replace(";", ",") : "";
 
                         int walletId = -1;
                         for (Wallet w : allWalletsList) {
@@ -1223,6 +1364,7 @@ public class MainActivity extends AppCompatActivity {
 
                         if (walletId != -1) {
                             Transaction t = new Transaction(category, note, value, date, type, walletId);
+                            t.setTags(tags);
                             db.transactionDao().insert(t);
                             importedCount++;
                         }
@@ -1246,7 +1388,7 @@ public class MainActivity extends AppCompatActivity {
                 List<Transaction> all = db.transactionDao().getAllTransactionsList();
                 List<Wallet> allWallets = db.walletDao().getAll();
                 StringBuilder sb = new StringBuilder();
-                sb.append("date\twallet\ttype\tcategory\tvalue\tnote\n");
+                sb.append("date\twallet\ttype\tcategory\tvalue\tnote\ttags\n");
 
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
 
@@ -1264,27 +1406,17 @@ public class MainActivity extends AppCompatActivity {
                       .append(t.getType()).append("\t")
                       .append(t.getCategory()).append("\t")
                       .append(String.format(Locale.US, "%.2f", t.getAmount())).append("\t")
-                      .append(t.getNote() == null ? "" : t.getNote().replace("\n", " ")).append("\n");
+                      .append(t.getNote() == null ? "" : t.getNote().replace("\n", " ")).append("\t")
+                      .append(t.getTags() == null ? "" : t.getTags()).append("\n");
                 }
 
-                File exportDir = new File(getCacheDir(), "exports");
-                exportDir.mkdirs();
-                File file = new File(exportDir, "moneys_export.tsv");
-                FileOutputStream fos = new FileOutputStream(file);
-                fos.write(sb.toString().getBytes());
-                fos.close();
-
-                Uri contentUri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
-                Intent intent = new Intent(Intent.ACTION_SEND);
-                intent.setType("text/tab-separated-values");
-                intent.putExtra(Intent.EXTRA_STREAM, contentUri);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                
-                runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Export TSV")));
+                pendingExportData = sb.toString();
+                runOnUiThread(() -> createDocumentLauncher.launch("moneys_export.tsv"));
 
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show());
+                String errorMessage = e.getMessage() != null ? e.getMessage() : e.toString();
+                runOnUiThread(() -> Toast.makeText(this, "Export failed: " + errorMessage, Toast.LENGTH_LONG).show());
             }
         });
     }
@@ -1302,49 +1434,103 @@ public class MainActivity extends AppCompatActivity {
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
 
                 int importedCount = 0;
+                int skippedCount = 0;
+                int lineIndex = 0;
+                
                 while ((line = reader.readLine()) != null) {
+                    lineIndex++;
                     if (firstLine) {
                         firstLine = false;
                         continue;
                     }
+                    if (line.trim().isEmpty()) continue;
+
                     String[] parts = line.split("\t");
                     if (parts.length >= 5) {
-                        long date = sdf.parse(parts[0]).getTime();
-                        String walletName = parts[1];
-                        String type = parts[2];
-                        String category = parts[3];
-                        double value = Double.parseDouble(parts[4].replace(",", "."));
-                        String note = parts.length > 5 ? parts[5] : "";
+                        try {
+                            long date = sdf.parse(parts[0]).getTime();
+                            String walletName = parts[1];
+                            String type = parts[2];
+                            String category = parts[3];
+                            double value = Double.parseDouble(parts[4].replace(",", "."));
+                            String note = parts.length > 5 ? parts[5] : "";
+                            String tags = parts.length > 6 ? parts[6] : "";
 
-                        int walletId = -1;
-                        for (Wallet w : allWalletsList) {
-                            if (w.getName().equalsIgnoreCase(walletName)) {
-                                walletId = w.getId();
-                                break;
+                            int walletId = -1;
+                            for (Wallet w : allWalletsList) {
+                                if (w.getName().equalsIgnoreCase(walletName)) {
+                                    walletId = w.getId();
+                                    break;
+                                }
                             }
-                        }
 
-                        if (walletId == -1 && !allWalletsList.isEmpty()) {
-                            walletId = allWalletsList.get(0).getId();
-                        }
+                            if (walletId == -1 && !allWalletsList.isEmpty()) {
+                                walletId = allWalletsList.get(0).getId();
+                            }
 
-                        if (walletId != -1) {
-                            Transaction t = new Transaction(category, note, value, date, type, walletId);
-                            db.transactionDao().insert(t);
-                            importedCount++;
+                            if (walletId != -1) {
+                                Transaction t = new Transaction(category, note, value, date, type, walletId);
+                                t.setTags(tags);
+                                db.transactionDao().insert(t);
+                                importedCount++;
+                            } else {
+                                skippedCount++;
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                            skippedCount++;
                         }
+                    } else {
+                        skippedCount++;
                     }
                 }
                 reader.close();
                 int finalCount = importedCount;
+                int finalSkipped = skippedCount;
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "Imported " + finalCount + " transactions", Toast.LENGTH_SHORT).show();
+                    String msg = "Imported " + finalCount + " transactions";
+                    if (finalSkipped > 0) msg += " (" + finalSkipped + " skipped/invalid)";
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    filterAndDisplay(); // Refresh list
                 });
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(this, "Import failed", Toast.LENGTH_SHORT).show());
+                String errorMessage = e.getMessage() != null ? e.getMessage() : e.toString();
+                runOnUiThread(() -> Toast.makeText(this, "Import failed: " + errorMessage, Toast.LENGTH_LONG).show());
             }
         });
+    }
+
+    private void showFullPhoto(String photoPath) {
+        if (photoPath == null || photoPath.isEmpty()) return;
+
+        android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.setContentView(R.layout.dialog_full_photo);
+
+        // Ensure the dialog window takes up the full screen
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 
+                                         android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+
+        ImageView fullImage = dialog.findViewById(R.id.full_image);
+        View btnClose = dialog.findViewById(R.id.btn_close_photo);
+
+        Object loadTarget = photoPath;
+        if (photoPath.startsWith("/")) {
+            loadTarget = new java.io.File(photoPath);
+        }
+
+        Glide.with(this)
+                .load(loadTarget)
+                .placeholder(android.R.drawable.ic_menu_gallery)
+                .error(android.R.drawable.ic_dialog_alert)
+                .into(fullImage);
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        fullImage.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
     }
 
     private void showPlaceholder(String title) {
@@ -1352,6 +1538,7 @@ public class MainActivity extends AppCompatActivity {
         walletsContainer.setVisibility(View.GONE);
         analysisView.setVisibility(View.GONE);
         futureTransactionsCard.setVisibility(View.GONE);
+        settingsContainer.setVisibility(View.GONE);
         placeholderLayout.setVisibility(View.VISIBLE);
         findViewById(R.id.header_layout).setVisibility(View.GONE);
         findViewById(R.id.bars_layout).setVisibility(View.GONE);
@@ -1383,6 +1570,14 @@ public class MainActivity extends AppCompatActivity {
                     income += t.getAmount();
                     expense += t.getAmount();
                 }
+            }
+
+            // Check for round-up income in destination wallet
+            if (selectedWallet != null && selectedWallet.getId() != -1 
+                    && t.getRoundUpDestinationWalletId() != null 
+                    && t.getRoundUpDestinationWalletId() == selectedWallet.getId()
+                    && t.getWalletId() != selectedWallet.getId()) {
+                income += (t.getRoundUpAmount() != null ? t.getRoundUpAmount() : 0);
             }
         }
 
@@ -1478,5 +1673,144 @@ public class MainActivity extends AppCompatActivity {
             incomeBar.requestLayout();
             expenseBar.requestLayout();
         });
+    }
+
+    private Transaction copyTransaction(Transaction t) {
+        Transaction copy = new Transaction(
+                t.getCategory(),
+                t.getNote(),
+                t.getAmount(),
+                t.getDate(),
+                t.getType(),
+                t.getWalletId()
+        );
+        copy.setId(t.getId());
+        copy.setToWalletId(t.getToWalletId());
+        copy.setRecurrence(t.getRecurrence());
+        copy.setRecurrenceRule(t.getRecurrenceRule());
+        copy.setRecurrenceEndDate(t.getRecurrenceEndDate());
+        copy.setParentTransactionId(t.getParentTransactionId());
+        copy.setTags(t.getTags());
+        copy.setPhotoPath(t.getPhotoPath());
+        copy.setRoundUpAmount(t.getRoundUpAmount());
+        copy.setRoundUpDestinationWalletId(t.getRoundUpDestinationWalletId());
+        copy.setSavingsPercentage(t.getSavingsPercentage());
+        return copy;
+    }
+
+    private long calculateNextOccurrence(Transaction master, long now) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(master.getDate());
+        
+        String recurrence = master.getRecurrence();
+        String rule = master.getRecurrenceRule();
+        long endDate = master.getRecurrenceEndDate();
+
+        if (cal.getTimeInMillis() > now) {
+            return cal.getTimeInMillis();
+        }
+
+        while (cal.getTimeInMillis() <= now) {
+            long prevTime = cal.getTimeInMillis();
+            incrementDate(cal, recurrence, rule);
+            if (cal.getTimeInMillis() <= prevTime) {
+                return -1; // Safety break
+            }
+            if (endDate != 0 && cal.getTimeInMillis() > endDate) {
+                return -1; // Series has ended
+            }
+        }
+        return cal.getTimeInMillis();
+    }
+
+    private void incrementDate(Calendar cal, String recurrence, String rule) {
+        if ("CUSTOM".equalsIgnoreCase(recurrence) && rule != null) {
+            parseAndIncrementCustom(cal, rule);
+            return;
+        }
+
+        switch (recurrence.toUpperCase(Locale.ROOT)) {
+            case "DAILY":
+                cal.add(Calendar.DAY_OF_YEAR, 1);
+                break;
+            case "WEEKLY":
+                cal.add(Calendar.WEEK_OF_YEAR, 1);
+                break;
+            case "MONTHLY":
+                cal.add(Calendar.MONTH, 1);
+                break;
+            case "YEARLY":
+                cal.add(Calendar.YEAR, 1);
+                break;
+        }
+    }
+
+    private void parseAndIncrementCustom(Calendar calendar, String rule) {
+        try {
+            if (rule.contains("months on the")) {
+                String[] parts = rule.split(" ");
+                int interval = Integer.parseInt(parts[1]);
+                String weekStr = parts[5];
+                String dayStr = parts[6];
+                calendar.add(Calendar.MONTH, interval);
+                setSpecificDayOfMonth(calendar, weekStr, dayStr);
+            } else {
+                String[] parts = rule.split(" ");
+                int interval = Integer.parseInt(parts[1]);
+                String unit = parts[2].toLowerCase(Locale.ROOT);
+
+                if (unit.contains("day")) {
+                    calendar.add(Calendar.DAY_OF_YEAR, interval);
+                } else if (unit.contains("week")) {
+                    calendar.add(Calendar.WEEK_OF_YEAR, interval);
+                } else if (unit.contains("month")) {
+                    calendar.add(Calendar.MONTH, interval);
+                } else if (unit.contains("year")) {
+                    calendar.add(Calendar.YEAR, interval);
+                }
+            }
+        } catch (Exception e) {
+            calendar.add(Calendar.MONTH, 1);
+        }
+    }
+
+    private void setSpecificDayOfMonth(Calendar calendar, String weekStr, String dayStr) {
+        int dayOfWeek = getDayOfWeek(dayStr);
+        calendar.set(Calendar.DAY_OF_MONTH, 1);
+        
+        int week = 1;
+        if (weekStr.equalsIgnoreCase("First")) week = 1;
+        else if (weekStr.equalsIgnoreCase("Second")) week = 2;
+        else if (weekStr.equalsIgnoreCase("Third")) week = 3;
+        else if (weekStr.equalsIgnoreCase("Fourth")) week = 4;
+        else if (weekStr.equalsIgnoreCase("Last")) week = 5;
+
+        while (calendar.get(Calendar.DAY_OF_WEEK) != dayOfWeek) {
+            calendar.add(Calendar.DAY_OF_MONTH, 1);
+        }
+
+        if (week <= 4) {
+            calendar.add(Calendar.WEEK_OF_MONTH, week - 1);
+        } else {
+            calendar.add(Calendar.MONTH, 1);
+            calendar.set(Calendar.DAY_OF_MONTH, 1);
+            calendar.add(Calendar.DAY_OF_MONTH, -1);
+            while (calendar.get(Calendar.DAY_OF_WEEK) != dayOfWeek) {
+                calendar.add(Calendar.DAY_OF_MONTH, -1);
+            }
+        }
+    }
+
+    private int getDayOfWeek(String dayStr) {
+        switch (dayStr.toLowerCase(Locale.ROOT)) {
+            case "monday": return Calendar.MONDAY;
+            case "tuesday": return Calendar.TUESDAY;
+            case "wednesday": return Calendar.WEDNESDAY;
+            case "thursday": return Calendar.THURSDAY;
+            case "friday": return Calendar.FRIDAY;
+            case "saturday": return Calendar.SATURDAY;
+            case "sunday": return Calendar.SUNDAY;
+            default: return Calendar.MONDAY;
+        }
     }
 }

@@ -20,12 +20,14 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
 
     public interface OnTransactionClickListener {
         void onTransactionClick(Transaction transaction);
+        default void onPhotoClick(Transaction transaction) {}
     }
 
     private List<Transaction> transactions;
     private List<Wallet> wallets;
     private List<Category> categories;
     private OnTransactionClickListener clickListener;
+    private int currentWalletId = -1;
     private static final SimpleDateFormat headerDateFormat = new SimpleDateFormat("EEEE, MMM dd", Locale.getDefault());
 
     public TransactionAdapter(List<Transaction> transactions, List<Wallet> wallets, List<Category> categories, OnTransactionClickListener clickListener) {
@@ -33,6 +35,14 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         this.wallets = wallets;
         this.categories = categories;
         this.clickListener = clickListener;
+    }
+
+    public List<Transaction> getTransactions() {
+        return transactions;
+    }
+
+    public void setCurrentWalletId(int walletId) {
+        this.currentWalletId = walletId;
     }
 
     @NonNull
@@ -74,21 +84,59 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         int transparentColor = (categoryColor & 0x00FFFFFF) | 0x1A000000;
         holder.cardView.setCardBackgroundColor(ColorStateList.valueOf(transparentColor));
 
-        String amountPrefix = "+";
-        int colorRes = R.color.app_income;
+        boolean treatAsExpense = transaction.isExpense();
+        boolean treatAsIncome = transaction.isIncome();
+        boolean isTransfer = transaction.isTransfer();
 
-        if (transaction.isExpense()) {
-            amountPrefix = "-";
+        if (isTransfer && currentWalletId != -1) {
+            if (transaction.getWalletId() == currentWalletId) {
+                treatAsExpense = true;
+                treatAsIncome = false;
+            } else if (transaction.getToWalletId() == currentWalletId) {
+                treatAsIncome = true;
+                treatAsExpense = false;
+            }
+        }
+
+        if (currentWalletId != -1 && transaction.getRoundUpDestinationWalletId() != null && transaction.getRoundUpDestinationWalletId() == currentWalletId) {
+             // In the destination wallet of a round-up, the round-up contribution is income
+             // (the main transaction is in the source wallet as expense)
+             // However, the Transaction object we have here is the main expense.
+             // If we are looking at the destination wallet (e.g. Savings), 
+             // we want to see the round-up portion as income.
+             // But the query returns the transaction if its roundUpDestinationWalletId matches.
+             // This is a bit tricky: one transaction, two wallets affected differently.
+             // For now, let's treat the transaction itself as income in the destination wallet 
+             // but only show the round-up amount.
+             if (transaction.getWalletId() != currentWalletId) {
+                 treatAsIncome = true;
+                 treatAsExpense = false;
+             }
+        }
+
+        String amountText;
+        int colorRes;
+
+        if (treatAsExpense) {
+            amountText = CurrencyUtils.formatAmountWithSign(transaction.getAmount(), true, false);
             colorRes = R.color.app_expense;
-        } else if (transaction.isTransfer()) {
-            amountPrefix = ""; // Or some transfer icon
+        } else if (treatAsIncome) {
+            double amount = transaction.getAmount();
+            if (transaction.getRoundUpDestinationWalletId() != null && transaction.getRoundUpDestinationWalletId() == currentWalletId && transaction.getWalletId() != currentWalletId) {
+                amount = transaction.getRoundUpAmount() != null ? transaction.getRoundUpAmount() : 0;
+            }
+            amountText = CurrencyUtils.formatAmountWithSign(amount, false, false);
+            colorRes = R.color.app_income;
+        } else if (isTransfer) {
+            // Neutral transfer in global view
+            amountText = CurrencyUtils.formatAmount(transaction.getAmount());
+            colorRes = R.color.text_main;
+        } else {
+            // Should not happen, but for safety
+            amountText = CurrencyUtils.formatAmount(transaction.getAmount());
             colorRes = R.color.text_main;
         }
 
-        String amountText = CurrencyUtils.formatAmountWithSign(
-                transaction.getAmount(),
-                transaction.isExpense(),
-                transaction.isTransfer());
         holder.amountTextView.setText(amountText);
         holder.amountTextView.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), colorRes));
 
@@ -118,8 +166,14 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
 
         if (transaction.getPhotoPath() != null && !transaction.getPhotoPath().isEmpty()) {
             holder.photoIcon.setVisibility(View.VISIBLE);
+            holder.photoIcon.setOnClickListener(v -> {
+                if (clickListener != null) {
+                    clickListener.onPhotoClick(transaction);
+                }
+            });
         } else {
             holder.photoIcon.setVisibility(View.GONE);
+            holder.photoIcon.setOnClickListener(null);
         }
 
         if (transaction.getTags() != null && !transaction.getTags().isEmpty()) {

@@ -103,8 +103,27 @@ public class AddTransactionActivity extends AppCompatActivity {
             new ActivityResultContracts.GetContent(),
             uri -> {
                 if (uri != null) {
-                    currentPhotoPath = uri.toString();
-                    showPhotoPreview(currentPhotoPath);
+                    try {
+                        // Copy the gallery image to our app's internal storage for persistent access
+                        String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+                        String imageFileName = "IMG_" + timeStamp + ".jpg";
+                        File storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                        File destFile = new File(storageDir, imageFileName);
+
+                        try (java.io.InputStream is = getContentResolver().openInputStream(uri);
+                             java.io.OutputStream os = new java.io.FileOutputStream(destFile)) {
+                            byte[] buffer = new byte[1024];
+                            int length;
+                            while ((length = is.read(buffer)) > 0) {
+                                os.write(buffer, 0, length);
+                            }
+                        }
+                        currentPhotoPath = destFile.getAbsolutePath();
+                        showPhotoPreview(currentPhotoPath);
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                        Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show();
+                    }
                 }
             }
     );
@@ -494,8 +513,46 @@ public class AddTransactionActivity extends AppCompatActivity {
         if (path != null && !path.isEmpty()) {
             photoPreviewContainer.setVisibility(View.VISIBLE);
             btnAddPhoto.setVisibility(View.GONE);
-            Glide.with(this).load(path).into(imagePhotoPreview);
+            
+            Object loadTarget = path;
+            if (path.startsWith("/")) {
+                loadTarget = new java.io.File(path);
+            }
+            
+            Glide.with(this).load(loadTarget).into(imagePhotoPreview);
+            imagePhotoPreview.setOnClickListener(v -> showFullPhoto(path));
         }
+    }
+
+    private void showFullPhoto(String photoPath) {
+        if (photoPath == null || photoPath.isEmpty()) return;
+
+        android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.setContentView(R.layout.dialog_full_photo);
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+
+        ImageView fullImage = dialog.findViewById(R.id.full_image);
+        View btnClose = dialog.findViewById(R.id.btn_close_photo);
+
+        Object loadTarget = photoPath;
+        if (photoPath.startsWith("/")) {
+            loadTarget = new java.io.File(photoPath);
+        }
+
+        Glide.with(this)
+                .load(loadTarget)
+                .placeholder(android.R.drawable.ic_menu_gallery)
+                .error(android.R.drawable.ic_dialog_alert)
+                .into(fullImage);
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        fullImage.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
     }
 
     private void showRecurrenceEndDatePicker() {
@@ -672,7 +729,16 @@ public class AddTransactionActivity extends AppCompatActivity {
         if (dbWallets.isEmpty()) return;
 
         boolean isTransfer = radioGroupType.getCheckedRadioButtonId() == R.id.radio_transfer;
-        wallets = isTransfer ? allWallets : dbWallets;
+        
+        // Prepare list for To Wallet (includes Out of Wallet)
+        List<Wallet> toWallets = new ArrayList<>();
+        Wallet outOfWallet = new Wallet("Out of Wallet");
+        outOfWallet.setId(-1);
+        toWallets.add(outOfWallet);
+        toWallets.addAll(dbWallets);
+
+        // From Wallet is just real wallets
+        List<Wallet> fromWallets = new ArrayList<>(dbWallets);
 
         // Save IDs of current selections
         int selectedFromId = -2;
@@ -684,47 +750,54 @@ public class AddTransactionActivity extends AppCompatActivity {
             selectedToId = ((Wallet) spinnerToWallet.getSelectedItem()).getId();
         }
 
-        ArrayAdapter<Wallet> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, wallets);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        ArrayAdapter<Wallet> fromAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, fromWallets);
+        fromAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerWallet.setAdapter(fromAdapter);
 
-        spinnerWallet.setAdapter(adapter);
-        spinnerToWallet.setAdapter(adapter);
+        ArrayAdapter<Wallet> toAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, toWallets);
+        toAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerToWallet.setAdapter(toAdapter);
 
-        // Restore selections if they exist in the new list
+        // Restore selections if they exist in the new lists
         boolean fromRestored = false;
         boolean toRestored = false;
-        for (int i = 0; i < wallets.size(); i++) {
-            if (wallets.get(i).getId() == selectedFromId) {
+        
+        for (int i = 0; i < fromWallets.size(); i++) {
+            if (fromWallets.get(i).getId() == selectedFromId) {
                 spinnerWallet.setSelection(i);
                 fromRestored = true;
+                break;
             }
-            if (wallets.get(i).getId() == selectedToId) {
+        }
+        
+        for (int i = 0; i < toWallets.size(); i++) {
+            if (toWallets.get(i).getId() == selectedToId) {
                 spinnerToWallet.setSelection(i);
                 toRestored = true;
+                break;
             }
         }
         
         // Defaults if not restored
-        if (!fromRestored && !wallets.isEmpty()) {
-            // Default to first real wallet if available, else first item
-            int defaultIdx = isTransfer ? (wallets.size() > 1 ? 1 : 0) : 0;
+        if (!fromRestored && !fromWallets.isEmpty()) {
+            // Try to find "Main Wallet"
+            int defaultIdx = 0;
+            for (int i = 0; i < fromWallets.size(); i++) {
+                if (fromWallets.get(i).getName().equalsIgnoreCase("Main Wallet")) {
+                    defaultIdx = i;
+                    break;
+                }
+            }
             spinnerWallet.setSelection(defaultIdx);
         }
-        if (!toRestored && !wallets.isEmpty()) {
-            spinnerToWallet.setSelection(0); // For transfer, this is "Out of Wallet"
+        if (!toRestored && !toWallets.isEmpty()) {
+            spinnerToWallet.setSelection(0); // "Out of Wallet"
         }
     }
 
     private void loadWallets() {
         Executors.newSingleThreadExecutor().execute(() -> {
             dbWallets = db.walletDao().getAll();
-            allWallets = new ArrayList<>();
-            
-            Wallet outOfWallet = new Wallet("Out of Wallet");
-            outOfWallet.setId(-1);
-            allWallets.add(outOfWallet);
-            allWallets.addAll(dbWallets);
-
             runOnUiThread(() -> {
                 updateWalletSpinners();
 
@@ -733,14 +806,14 @@ public class AddTransactionActivity extends AppCompatActivity {
                         Transaction t = db.transactionDao().getTransactionById(editingTransactionId);
                         if (t != null) {
                             runOnUiThread(() -> {
-                                for (int i = 0; i < wallets.size(); i++) {
-                                    if (wallets.get(i).getId() == t.getWalletId()) {
+                                for (int i = 0; i < spinnerWallet.getAdapter().getCount(); i++) {
+                                    if (((Wallet)spinnerWallet.getAdapter().getItem(i)).getId() == t.getWalletId()) {
                                         spinnerWallet.setSelection(i);
                                         break;
                                     }
                                 }
-                                for (int i = 0; i < wallets.size(); i++) {
-                                    if (wallets.get(i).getId() == t.getToWalletId()) {
+                                for (int i = 0; i < spinnerToWallet.getAdapter().getCount(); i++) {
+                                    if (((Wallet)spinnerToWallet.getAdapter().getItem(i)).getId() == t.getToWalletId()) {
                                         spinnerToWallet.setSelection(i);
                                         break;
                                     }

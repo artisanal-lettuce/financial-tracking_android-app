@@ -100,13 +100,27 @@ public class CategoryTransactionsActivity extends AppCompatActivity {
             }
             
             runOnUiThread(() -> {
-                adapter = new TransactionAdapter(filteredTransactions, wallets, categories, this::showEditTransactionDialog);
+                adapter = new TransactionAdapter(filteredTransactions, wallets, categories, new TransactionAdapter.OnTransactionClickListener() {
+                    @Override
+                    public void onTransactionClick(Transaction transaction) {
+                        showEditTransactionDialog(transaction);
+                    }
+
+                    @Override
+                    public void onPhotoClick(Transaction transaction) {
+                        showEditTransactionDialog(transaction, true);
+                    }
+                });
                 recyclerView.setAdapter(adapter);
             });
         });
     }
 
     private void showEditTransactionDialog(Transaction transaction) {
+        showEditTransactionDialog(transaction, false);
+    }
+
+    private void showEditTransactionDialog(Transaction transaction, boolean autoShowPhoto) {
         BottomSheetDialog bottomSheetDialog = new BottomSheetDialog(this);
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_edit_transaction, findViewById(R.id.main), false);
         bottomSheetDialog.setContentView(view);
@@ -124,7 +138,13 @@ public class CategoryTransactionsActivity extends AppCompatActivity {
 
         if (transaction.getPhotoPath() != null && !transaction.getPhotoPath().isEmpty()) {
             photoCard.setVisibility(View.VISIBLE);
-            Glide.with(this).load(transaction.getPhotoPath()).into(imagePhoto);
+            String path = transaction.getPhotoPath();
+            Object loadTarget = path;
+            if (path.startsWith("/")) {
+                loadTarget = new java.io.File(path);
+            }
+            Glide.with(this).load(loadTarget).into(imagePhoto);
+            photoCard.setOnClickListener(v -> showFullPhoto(transaction.getPhotoPath()));
         } else {
             photoCard.setVisibility(View.GONE);
         }
@@ -195,5 +215,40 @@ public class CategoryTransactionsActivity extends AppCompatActivity {
         });
 
         bottomSheetDialog.show();
+
+        if (autoShowPhoto && transaction.getPhotoPath() != null && !transaction.getPhotoPath().isEmpty()) {
+            showFullPhoto(transaction.getPhotoPath());
+        }
+    }
+
+    private void showFullPhoto(String photoPath) {
+        if (photoPath == null || photoPath.isEmpty()) return;
+
+        android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.setContentView(R.layout.dialog_full_photo);
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+
+        ImageView fullImage = dialog.findViewById(R.id.full_image);
+        View btnClose = dialog.findViewById(R.id.btn_close_photo);
+
+        Object loadTarget = photoPath;
+        if (photoPath.startsWith("/")) {
+            loadTarget = new java.io.File(photoPath);
+        }
+
+        Glide.with(this)
+                .load(loadTarget)
+                .placeholder(android.R.drawable.ic_menu_gallery)
+                .error(android.R.drawable.ic_dialog_alert)
+                .into(fullImage);
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        fullImage.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
     }
 }

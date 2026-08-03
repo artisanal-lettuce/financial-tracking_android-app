@@ -161,12 +161,15 @@ public class SavingsManager {
     }
 
     private double calculateRoundUp(double amount, String roundingType) {
-        double target;
         if (roundingType == null) return 0;
+        
+        // If amount is already a whole number, don't round up
+        if (amount % 1.0 == 0) return 0;
+
+        double target;
         switch (roundingType) {
             case "NEAREST_EURO":
                 target = Math.ceil(amount);
-                if (target == amount) target += 1.0;
                 break;
             case "NEAREST_5":
                 target = Math.ceil(amount / 5.0) * 5.0;
